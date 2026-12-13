@@ -1,133 +1,92 @@
 # QuotaClock
 
-**QuotaClock** là hệ thống hiển thị hạn mức sử dụng (quota) AI trực tiếp trên đồng hồ để bàn **SD Pro** (`ESP8266` + màn hình `ST7789 240×240 IPS`), gồm:
+**QuotaClock** turns an **SD Pro** desk clock (`ESP8266` + `240×240` screen) into a live monitor for your **Codex** and **Claude** AI usage limits.
 
-- **Ứng dụng Windows (`QuotaClock Desktop v1.0.0`):** Gọn nhẹ (~16 MB RAM khi chạy nền trong khay hệ thống), tự đọc quota **Codex** (read-only RPC, 0 token) và **Claude** (tự làm mới định kỳ + `statusLine`), tự tìm đồng hồ trên mạng LAN và đẩy dữ liệu liên tục.
-- **Firmware độc lập (`QuotaClock Standalone v2.0.5-qc`):** Viết riêng cho SD Pro, không phụ thuộc SmartClock-OSS, có Captive Portal cài Wi-Fi bằng điện thoại (`http://192.168.143.98`), ghép nối **PIN 6 số**, cập nhật firmware **OTA ngay trên Wi-Fi nhà**, và tự chuyển về mặt đồng hồ số cỡ lớn khi PC tắt/ngủ.
-
----
-
-## Tính năng nổi bật
-
-- **Hiển thị trực quan trên màn hình 240×240:**
-  - Khi kết nối PC và có nguồn quota: hiển thị giờ, ngày, trạng thái `LIVE` / `STALE`, thẻ **CODEX** & **CLAUDE** với phần trăm còn lại, thanh tiến độ đổi màu cảnh báo (`≤ 20%` vàng, `≤ 10%` đỏ) và thời gian reset (`5d 10h`, `3h 40m`).
-  - Tự co giãn bố cục lớn khi chỉ bật 1 nguồn, và **tự chuyển về đồng hồ số cỡ lớn** (Font 8, dấu hai chấm nhấp nháy, ngày tháng bên dưới) sau **45 giây** khi PC tắt, ngủ hoặc thoát app.
-- **Thiết lập & cập nhật không cần trình duyệt phức tạp:**
-  - Cài Wi-Fi cho đồng hồ mới trực tiếp từ **điện thoại** qua Wi-Fi tạm `QuotaClock-XXXXXX` (`http://192.168.143.98`, tự bật Captive Portal) hoặc từ app PC.
-  - Ghép nối mạng LAN an toàn bằng **PIN 6 số** + chữ ký **HMAC-SHA256** chống giả mạo và chống phát lại (replay protection).
-  - Cập nhật firmware mới ngay trong app PC qua Wi-Fi nhà (xác thực HMAC + SHA-256).
-- **Tối ưu tài nguyên PC:**
-  - Tự khởi chạy ẩn cùng Windows trong khay hệ thống (**System Tray**) — không bật cửa sổ và **giải phóng toàn bộ tiến trình WebView2 (~0 MB)** khi đóng cửa sổ (`X`), chỉ giữ lõi Rust (~16 MB RAM, ~0% CPU).
-  - Cài đặt & đăng nhập 1 chạm cho **Codex CLI** và **Claude Code** ngay trong tab **Sources**.
+- **Always at a glance:** Shows remaining quota percentages, color-coded progress bars, and reset countdowns on your desk.
+- **Automatic standby clock:** Switches cleanly to a large digital clock 45 seconds after your PC turns off or sleeps.
+- **Ultra-lightweight on Windows:** Runs silently in the system tray (~16 MB RAM when the window is closed) and starts automatically with Windows.
+- **Phone-friendly setup & LAN updates:** Configure Wi-Fi from your phone, pair with a 6-digit PIN, and update clock firmware directly over home Wi-Fi.
 
 ---
 
-## Hướng dẫn sử dụng chi tiết
+## Quick Setup Guide
 
-### Bước 1: Kết nối Wi-Fi cho đồng hồ (lần đầu hoặc sau khi reset)
+### Step 1: Connect the clock to your home Wi-Fi
 
-Khi đồng hồ chưa có Wi-Fi nhà, màn hình sẽ hiển thị **Wi-Fi Setup** kèm tên mạng `QuotaClock-XXXXXX` và địa chỉ `http://192.168.143.98`:
+When the clock is powered on for the first time (or after a reset), its screen displays a **QR code** linking to this guide while broadcasting a temporary Wi-Fi network named **`QuotaClock-XXXXXX`**.
 
-1. Trên **điện thoại** (khuyên dùng nếu PC dùng dây mạng Ethernet), kết nối vào mạng Wi-Fi **`QuotaClock-XXXXXX`** (không cần mật khẩu).
-2. Trang thiết lập sẽ tự bật lên (nếu chưa tự mở, vào trình duyệt truy cập **`http://192.168.143.98`**).
-3. Bấm **Scan nearby Wi-Fi** → chọn mạng Wi-Fi nhà **2.4 GHz** (ESP8266 không hỗ trợ 5 GHz), nhập mật khẩu và chọn múi giờ (mặc định `Hà Nội · UTC+7`).
-4. Bấm **Save & Connect**. Đồng hồ sẽ khởi động lại, nối vào Wi-Fi nhà, đồng bộ giờ NTP và hiện mặt đồng hồ cỡ lớn.
+1. On your **phone**, open Wi-Fi settings and connect to **`QuotaClock-XXXXXX`** (no password needed).
+2. A setup page will open automatically. If it doesn't, open your browser and go to **`http://192.168.143.98`**.
+3. Tap **Scan nearby Wi-Fi**, pick your **2.4 GHz** home Wi-Fi *(5 GHz networks are not supported by the clock)*, enter the password, and choose your timezone.
+4. Tap **Save & Connect**. The clock will restart, join your home Wi-Fi, and show the current time.
 
-> *(Nếu PC có Wi-Fi, bạn cũng có thể nối Wi-Fi PC vào `QuotaClock-XXXXXX`, mở app **QuotaClock** → tab **Device** → mục **Setup new clock (Wi-Fi)** để gửi Wi-Fi nhà trực tiếp.)*
-
----
-
-### Bước 2: Cài đặt ứng dụng QuotaClock trên Windows
-
-1. Chạy file cài đặt: [`artifacts/QuotaClock_1.0.0_x64-setup.exe`](artifacts/QuotaClock_1.0.0_x64-setup.exe).
-2. Mở ứng dụng **QuotaClock** từ Start Menu (mặc định app đã bật sẵn **Start with Windows** và **Keep running in the tray**).
+> *Tip: If your PC has Wi-Fi, you can also connect your PC to `QuotaClock-XXXXXX` and send your home Wi-Fi from **Device → Setup new clock (Wi-Fi)** inside the QuotaClock app.*
 
 ---
 
-### Bước 3: Ghép nối đồng hồ trên mạng LAN
+### Step 2: Install QuotaClock on Windows
 
-1. Đảm bảo PC và đồng hồ nằm trên cùng mạng nội bộ (Wi-Fi nhà / cùng router LAN).
-2. Trong ứng dụng **QuotaClock**, mở tab **Device**:
-   - Đồng hồ sẽ tự hiện trong danh sách (hoặc bấm **Scan Wi-Fi** / nhập IP thủ công).
-   - Bấm **Connect** cạnh tên đồng hồ `SD Pro · XXXXXX`.
-3. Màn hình đồng hồ sẽ hiện **mã PIN 6 số** (có hiệu lực 90 giây).
-4. Nhập 6 chữ số đó vào ô **6-digit PIN** trên app PC → bấm **Pair clock**.
-5. Trạng thái góc trên bên phải chuyển sang **Connected** — hoàn tất ghép nối.
+1. Download and run **`QuotaClock_1.0.0_x64-setup.exe`** from the [**Latest Release**](https://github.com/ThanhDV143/QuotaClock_ESP8266/releases/latest).
+2. Open **QuotaClock** from the Start Menu.
+   *(Auto-start with Windows and background tray mode are enabled by default. Closing the window keeps the clock synced in the background.)*
 
 ---
 
-### Bước 4: Bật nguồn đọc Quota (Codex & Claude)
+### Step 3: Pair the clock with your PC
 
-Mở tab **Sources**:
+Make sure your PC and clock are on the **same home network** (Wi-Fi or Ethernet on the same router).
 
-- **Codex:**
-  - Nếu máy chưa có Codex CLI → bấm **Install Codex CLI** ngay trong app.
-  - Nếu chưa đăng nhập → bấm **Sign in** (mở trang đăng nhập OAuth chính thức của OpenAI).
-  - Bật công tắc **Read Codex quota**. App đọc qua RPC chỉ đọc (`0 token`) mỗi 5 phút.
-- **Claude:**
-  - Nếu máy chưa có Claude Code → bấm **Install Claude Code** ngay trong app.
-  - Nếu chưa đăng nhập → bấm **Sign in** (mở trang đăng nhập OAuth chính thức của Anthropic).
-  - Bật công tắc **Read Claude quota**. App tự làm mới mỗi 10 phút với cấu hình tối giản token (`--tools "" --no-session-persistence --system-prompt "."`) kết hợp `statusLine`.
-- Có thể bấm **Refresh sources** để làm mới thủ công ngay lập tức (giới hạn 1 lần/phút) hoặc **Log out** để đăng xuất.
+1. Open the **Device** tab in QuotaClock.
+2. Your clock will appear automatically as `SD Pro · XXXXXX` (click **Scan Wi-Fi** if it doesn't appear immediately).
+3. Click **Connect** — a **6-digit PIN** will appear on the clock screen.
+4. Enter the 6-digit PIN in the app and click **Pair clock**. The top-right status will turn **Connected**.
 
 ---
 
-### Bước 5: Tùy chỉnh hiển thị & Cập nhật Firmware
+### Step 4: Turn on Codex & Claude
 
-- **Tab Display:**
-  - Chọn **Timezone**, định dạng **24h / 12h**, độ sáng ban ngày (**Brightness**) và lịch giảm sáng ban đêm (**Night brightness schedule**).
-  - Xem trước trực tiếp bố cục 240×240 ở khung **Preview**, sau đó bấm **Apply to clock**.
-- **Cập nhật firmware qua Wi-Fi nhà (LAN OTA):**
-  - Vào tab **Device** → bấm **Update firmware** → chọn file `.bin` mới (ví dụ [`artifacts/SDPro_QuotaClock_2.0.5-qc_STANDALONE.bin`](artifacts/SDPro_QuotaClock_2.0.5-qc_STANDALONE.bin)).
-  - Giữ nguyên nguồn điện ~10 giây, đồng hồ tự khởi động lại và tự kết nối lại với PC.
+Open the **Sources** tab:
 
----
+1. If a CLI tool is not installed yet, click **Install Codex CLI** or **Install Claude Code** right inside the app.
+2. Click **Sign in** to log in through the official OpenAI / Anthropic page in your browser.
+3. Toggle **Read Codex quota** and/or **Read Claude quota** on.
 
-### Khôi phục khi đổi Wi-Fi nhà hoặc quên mạng (Recovery)
-
-- **Cắm và rút nguồn đồng hồ 3 lần liên tiếp** (mỗi lần cách nhau vài giây), hoặc mang đồng hồ ra khỏi vùng Wi-Fi cũ quá 20 giây:
-  - Đồng hồ tự bật lại Wi-Fi thiết lập **`QuotaClock-XXXXXX`** (`http://192.168.143.98`) để bạn cài lại Wi-Fi mới hoặc nạp firmware cứu máy (mục *Firmware recovery update (.bin)* cuối trang web).
+Your clock will now display live quota automatically.
 
 ---
 
-## Kiến trúc & Build từ mã nguồn
+## Everyday Tips
 
-### Yêu cầu môi trường
-- **Rust** (stable, target Windows MSVC) + **Node.js** (cho Tauri v2 + React/Vite)
-- **Python + `uv` / PlatformIO** (để biên dịch firmware ESP8266)
+- **Customize the screen:** Go to the **Display** tab to change timezone, 24h/12h format, brightness, and night-dimming schedule, then click **Apply to clock**.
+- **Update clock firmware:** Download the latest `.bin` file (e.g., `SDPro_QuotaClock_2.0.6-qc_STANDALONE.bin`) from [**Releases**](https://github.com/ThanhDV143/QuotaClock_ESP8266/releases/latest), then go to **Device → Update firmware** in the app and select it. Keep the clock powered on for ~10 seconds while it restarts.
+- **Changed your home Wi-Fi? (Reset):** Unplug and plug the clock back in **3 times in a row** (a few seconds apart). It will reopen **`QuotaClock-XXXXXX`** (`http://192.168.143.98`) so you can enter your new Wi-Fi.
 
-### Kiểm thử lõi Rust
+---
+
+## For Developers
+
+### Prerequisites
+- **Rust** (stable, Windows MSVC) & **Node.js** (Tauri v2 + React/Vite)
+- **Python + `uv` / PlatformIO** (ESP8266 firmware)
+
+### Test & Build
 
 ```powershell
+# Core Rust tests & lint
 cargo test --locked --all-targets
 cargo clippy --locked --all-targets -- -D warnings
-cargo fmt --all -- --check
-```
 
-### Build bộ cài Windows (`v1.0.0`)
-
-```powershell
+# Windows installer (v1.0.0)
 cd desktop
 npm install
 npm run tauri build -- --bundles nsis
-```
 
-File cài đặt được xuất tại `desktop/src-tauri/target/release/bundle/nsis/QuotaClock_1.0.0_x64-setup.exe`.
-
-### Build firmware độc lập (`firmware/standalone`)
-
-```powershell
+# Standalone ESP8266 firmware (<= 504 KiB OTA ceiling)
 uv run --with platformio python -m platformio run -d firmware/standalone -e esp12e
 ```
 
-File `.bin` được xuất tại `firmware/standalone/.pio/build/esp12e/firmware.bin` (tương thích phân vùng OTA `eagle.flash.4m3m.ld`, giới hạn `≤ 504 KiB`).
-
----
-
-## Tài liệu kỹ thuật liên quan
-
-- [Hướng dẫn bắt đầu nhanh (VI)](docs/QUICKSTART.vi.md)
-- [Kiến trúc firmware độc lập](docs/adr/0002-standalone-firmware.md)
-- [Giao thức thiết bị v1 (`/qc/v1`)](docs/protocols/device-v1.md)
-- [Phần cứng SD Pro](docs/hardware/sdpro.md)
-- [Tài liệu thiết kế UI](docs/DESIGN.md)
+### Technical Docs
+- [Standalone Firmware Architecture](docs/adr/0002-standalone-firmware.md)
+- [Device Protocol v1 (`/qc/v1`)](docs/protocols/device-v1.md)
+- [SD Pro Hardware Notes](docs/hardware/sdpro.md)
+- [Design Overview](docs/DESIGN.md)

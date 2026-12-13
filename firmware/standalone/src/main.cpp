@@ -20,7 +20,7 @@ extern "C" {
 #include <user_interface.h>
 }
 
-#define FW_VERSION "2.0.5-qc"
+#define FW_VERSION "2.0.6-qc"
 #define PIN_BACKLIGHT 5
 #define BL_PWM_RANGE 1023
 #define CYCLE_MAGIC 0x51435243u
@@ -348,18 +348,66 @@ void centerText(const String& s, int y, uint8_t font, uint16_t color, uint16_t b
   tft.drawString(s, 120, y, font);
 }
 
+// QR v3-L (29x29) for https://github.com/ThanhDV143/QuotaClock_ESP8266
+constexpr uint8_t SETUP_QR_SIZE = 29;
+constexpr uint8_t SETUP_QR_ROW_BYTES = 4;
+static const uint8_t SETUP_QR_BITS[] PROGMEM = {
+  0xFE, 0x4F, 0x73, 0xF8,
+  0x82, 0x9B, 0x2A, 0x08,
+  0xBA, 0xF9, 0xE2, 0xE8,
+  0xBA, 0x73, 0x32, 0xE8,
+  0xBA, 0x82, 0xE2, 0xE8,
+  0x82, 0xD1, 0x9A, 0x08,
+  0xFE, 0xAA, 0xAB, 0xF8,
+  0x00, 0xCB, 0xC0, 0x00,
+  0xD3, 0x2E, 0xD3, 0xB0,
+  0x69, 0xB4, 0xCA, 0x48,
+  0x37, 0xEA, 0x1C, 0xF0,
+  0x3C, 0x1D, 0x90, 0xB0,
+  0x62, 0x84, 0x06, 0x58,
+  0x55, 0xA4, 0x6C, 0x00,
+  0x7E, 0x7C, 0x0B, 0xF8,
+  0x59, 0x2E, 0xCE, 0x50,
+  0xB7, 0x45, 0x69, 0x10,
+  0x5D, 0x70, 0xAF, 0x48,
+  0xBF, 0x6C, 0x25, 0x98,
+  0x15, 0x83, 0x6D, 0x98,
+  0x9A, 0xF2, 0x3F, 0xA0,
+  0x00, 0xA4, 0xF8, 0xB8,
+  0xFE, 0xCC, 0x8A, 0x90,
+  0x82, 0x45, 0x08, 0xF0,
+  0xBA, 0x10, 0x6F, 0x88,
+  0xBA, 0xE3, 0x7B, 0xE0,
+  0xBA, 0x3C, 0x38, 0xE8,
+  0x82, 0xD6, 0xFC, 0x90,
+  0xFE, 0xE5, 0x6F, 0xD0,
+};
+
 void drawSetupScreen() {
   currentScreen = SCR_SETUP;
   tft.fillScreen(TFT_BLACK);
-  tft.fillRoundRect(12, 16, 216, 208, 14, colCard);
-  tft.drawRoundRect(12, 16, 216, 208, 14, colBorder);
-  centerText("QuotaClock", 46, 4, cfg.color1, colCard);
-  centerText(recoveryMode ? "Recovery Setup" : "Wi-Fi Setup", 74, 2, colMuted, colCard);
-  tft.drawFastHLine(28, 92, 184, colBorder);
-  centerText("1. Join Wi-Fi:", 112, 2, colLabel, colCard);
-  centerText(apSsid(), 134, 2, TFT_YELLOW, colCard);
-  centerText("2. Open browser:", 168, 2, colLabel, colCard);
-  centerText("http://192.168.143.98", 190, 2, cfg.color1, colCard);
+  centerText("QuotaClock", 18, 4, TFT_WHITE);
+
+  constexpr int scale = 5;
+  constexpr int quiet = 15;
+  constexpr int qrPx = SETUP_QR_SIZE * scale;
+  constexpr int boxSize = qrPx + quiet * 2;
+  constexpr int boxX = (240 - boxSize) / 2;
+  constexpr int boxY = 38;
+  tft.fillRoundRect(boxX, boxY, boxSize, boxSize, 8, TFT_WHITE);
+
+  const int qx = boxX + quiet;
+  const int qy = boxY + quiet;
+  for (uint8_t r = 0; r < SETUP_QR_SIZE; ++r) {
+    for (uint8_t c = 0; c < SETUP_QR_SIZE; ++c) {
+      uint8_t byteVal = pgm_read_byte(&SETUP_QR_BITS[r * SETUP_QR_ROW_BYTES + (c >> 3)]);
+      if (byteVal & (0x80 >> (c & 7))) {
+        tft.fillRect(qx + c * scale, qy + r * scale, scale, scale, TFT_BLACK);
+      }
+    }
+  }
+
+  centerText(recoveryMode ? "Recovery - Scan guide" : "Scan for setup guide", 226, 2, colMuted);
 }
 
 void drawSyncScreen() {
