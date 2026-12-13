@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "profile_id": "codex-default",
+  "provider": "codex",
+  "label": "Codex",
+  "status": "ok",
+  "source_observed_at": 1796905740,
+  "received_at": 1796905740,
+  "freshness_basis": "provider_read",
+  "windows": [
+    {"key":"primary","duration_seconds":18000,"used_percent":42,"reset_at":1796910000},
+    {"key":"secondary","duration_seconds":604800,"used_percent":0,"reset_at":1797200000}
+  ]
+}

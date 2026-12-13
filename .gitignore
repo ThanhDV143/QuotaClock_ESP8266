@@ -1,0 +1,13 @@
+/target/
+/desktop/node_modules/
+/desktop/dist/
+/desktop/src-tauri/target/
+/desktop/src-tauri/binaries/
+/desktop/src-tauri/gen/
+/firmware/work/
+.pio/
+/artifacts/
+__pycache__/
+.env
+auth.json
+secrets.ini

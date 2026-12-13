@@ -1,0 +1,20 @@
+{
+  "accountId": "mock-account-id",
+  "rateLimits": {
+    "limitId": "codex",
+    "primary": {"usedPercent": 42, "windowDurationMins": 300, "resetsAt": 1796910000},
+    "secondary": {"usedPercent": 0, "windowDurationMins": 10080, "resetsAt": 1797200000}
+  },
+  "rateLimitsByLimitId": {
+    "codex": {
+      "limitId": "codex",
+      "primary": {"usedPercent": 42, "windowDurationMins": 300, "resetsAt": 1796910000},
+      "secondary": {"usedPercent": 0, "windowDurationMins": 10080, "resetsAt": 1797200000}
+    },
+    "codex_other": {
+      "limitId": "codex_other",
+      "primary": {"usedPercent": 91, "windowDurationMins": 15, "resetsAt": null},
+      "secondary": null
+    }
+  }
+}
